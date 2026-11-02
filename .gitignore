@@ -1,0 +1,16 @@
+# Python temporary files
+__pycache__/
+*.pyc
+*.pyo
+
+# Python virtual environments
+venv/
+.venv/
+env/
+
+# Spyder temporary files
+.spyproject/
+.ipynb_checkpoints/
+
+# Environment variables
+.env
