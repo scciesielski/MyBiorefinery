@@ -113,5 +113,11 @@ chemicals = tmo.Chemicals([
 chemicals.compile()
 
 
+# Define chemical aliases for gasification reactions TEA
 
+chemicals.set_alias('Hydrogen', 'H2')
+chemicals.set_alias('CarbonMonoxide', 'CO')
+chemicals.set_alias('CarbonDioxide', 'CO2')
+chemicals.set_alias('Water', 'H2O')
 
+#These lines do not create new chemicals. They simply make the existing chemicals accessible using the shorter names required by your reaction equations.
