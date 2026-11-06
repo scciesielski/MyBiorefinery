@@ -87,52 +87,52 @@ class MyBoiler(bst.Unit):
         # Glucan, Galactan, Mannan: C6H10O5
         tmo.Reaction(
             'Glucan + H2O -> 6 CO + 6 H2',
-            reactant='Glucan', X=self.glucan_conversion
+            reactant='Glucan', X=self.glucan_conversion, chemicals=syngas.chemicals
         ),
         
         # Xylan, Arabinan: C5H8O4
         tmo.Reaction(
             'Xylan + H2O -> 5 CO + 5 H2',
-            reactant='Xylan', X=0.80
+            reactant='Xylan', X=0.80, chemicals=syngas.chemicals
         ),
         
         tmo.Reaction(
             'Galactan + H2O -> 6 CO + 6 H2',
-            reactant='Galactan', X=0.80
+            reactant='Galactan', X=0.80, chemicals=syngas.chemicals
         ),
 
         tmo.Reaction(
             'Mannan + H2O -> 6 CO + 6 H2',
-            reactant='Mannan', X=0.80
+            reactant='Mannan', X=0.80, chemicals=syngas.chemicals
         ),
 
         tmo.Reaction(
             'Arabinan + H2O -> 5 CO + 5 H2',
-            reactant='Arabinan', X=0.80
+            reactant='Arabinan', X=0.80, chemicals=syngas.chemicals
         ),
 
         # Sucrose: C12H22O11
         tmo.Reaction(
             'Sucrose + H2O -> 12 CO + 12 H2',
-            reactant='Sucrose', X=0.80
+            reactant='Sucrose', X=0.80, chemicals=syngas.chemicals
         ),
 
         # Extract: C6H12O6
         tmo.Reaction(
             'Extract -> 6 CO + 6 H2',
-            reactant='Extract', X=0.80
+            reactant='Extract', X=0.80, chemicals=syngas.chemicals
         ),
 
         # Acetate: C2H4O2
         tmo.Reaction(
             'Acetate -> 2 CO + 2 H2',
-            reactant='Acetate', X=0.80
+            reactant='Acetate', X=0.80, chemicals=syngas.chemicals
         ),
         
         tmo.Reaction(
             'Lignin + 5 H2O -> 8 CO + 9 H2',
             reactant='Lignin',
-            X=0.80
+            X=0.80, chemicals=syngas.chemicals
         )
 
     ])
@@ -175,7 +175,7 @@ class MyBoiler(bst.Unit):
         water_gas_shift = tmo.Reaction(
             'CO + H2O -> CO2 + H2',
             reactant='CO',
-            X=actual_shift_conversion
+            X=actual_shift_conversion, chemicals=syngas.chemicals
         )
 
         water_gas_shift(syngas)
