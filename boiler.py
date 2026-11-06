@@ -54,7 +54,11 @@ class MyBoiler(bst.Unit):
         
         self.T_gasification = 700 + 273.15
         self.P_gasification = 101325
-
+        
+        self.glucan_conversion = 0.80
+        self.shift_conversion = 0.20
+        self.actual_shift_conversion = 0.20
+        
     @property
     def syngas(self):
         return self.outs[0]
@@ -83,7 +87,7 @@ class MyBoiler(bst.Unit):
         # Glucan, Galactan, Mannan: C6H10O5
         tmo.Reaction(
             'Glucan + H2O -> 6 CO + 6 H2',
-            reactant='Glucan', X=0.80
+            reactant='Glucan', X=self.glucan_conversion
         ),
         
         # Xylan, Arabinan: C5H8O4
@@ -139,14 +143,43 @@ class MyBoiler(bst.Unit):
         gasification_rxns(syngas)
         
         # Step 5B: Water-gas shift reaction
-        #This reaction converts some CO into CO₂ while producing additional hydrogen.
+
+        # Amount of water remaining after biomass gasification
+        available_water = syngas.imol['Water']
+
+        # Amount of CO available for the shift reaction
+        available_CO = syngas.imol['CO']
+
+        # Requested conversion from uncertainty.py
+        requested_shift_conversion = self.shift_conversion
+
+        # Calculate maximum conversion allowed by available water
+        if available_CO > 0:
+            max_shift_conversion = available_water / available_CO
+        else:
+            max_shift_conversion = 0.0
+
+        # Prevent conversion from exceeding available water or CO
+        actual_shift_conversion = min(
+            requested_shift_conversion,
+            max_shift_conversion,
+            1.0
+        )
+
+        actual_shift_conversion = max(0.0, actual_shift_conversion)
+
+        # Store effective conversion for analysis
+        self.actual_shift_conversion = actual_shift_conversion
+
+        # Apply feasible water-gas shift reaction
         water_gas_shift = tmo.Reaction(
             'CO + H2O -> CO2 + H2',
             reactant='CO',
-            X=0.20
-            )
+            X=actual_shift_conversion
+        )
 
         water_gas_shift(syngas)
+        
         
         # Step 5C: Calculate syngas component ratios
 
@@ -229,4 +262,4 @@ class MyBoiler(bst.Unit):
         
         
   
-        
+       
