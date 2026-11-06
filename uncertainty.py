@@ -161,3 +161,211 @@ def plot_uncertainty(table):  # This function will be useful later
 
 plot_uncertainty(full_problem_space)
 plt.show()
+
+#19.3 Sensitivity with Spearman’s rank order correlation
+#p ranges -1 to 1. +1 positive relationship, -1 negative
+
+df_rho, df_p = model.spearman_r()
+
+# Print correlations with hydrogen production
+print("\nSPEARMAN CORRELATION - HYDROGEN PRODUCTION")
+print(df_rho[hydrogen_production.index])
+
+# Create a tornado plot
+bst.plots.plot_spearman_1d(
+    df_rho[hydrogen_production.index],
+    index=[i.describe() for i in model.parameters],
+    name='Hydrogen production [kg/hr]'
+)
+
+plt.show()
+
+
+# Spearman correlation - CO production
+print("\nSPEARMAN CORRELATION - CO PRODUCTION")
+print(df_rho[CO_production.index])
+
+bst.plots.plot_spearman_1d(
+    df_rho[CO_production.index],
+    index=[i.describe() for i in model.parameters],
+    name='CO production [kg/hr]'
+)
+
+plt.show()
+
+
+# Spearman correlation - H2/CO ratio
+print("\nSPEARMAN CORRELATION - H2/CO RATIO")
+print(df_rho[H2_CO_ratio.index])
+
+bst.plots.plot_spearman_1d(
+    df_rho[H2_CO_ratio.index],
+    index=[i.describe() for i in model.parameters],
+    name='H2/CO ratio [mol/mol]'
+)
+
+plt.show()
+
+#Section 19.4 - evalutes on uncertain parameter at a time
+#holds other params at baseline values
+
+baseline, lower, upper = model.single_point_sensitivity()
+
+print('BASELINE')
+print('--------')
+print(baseline)
+print()
+
+print('LOWER')
+print('-----')
+print(lower)
+print()
+
+print('UPPER')
+print('-----')
+print(upper)
+
+
+# Create a tornado plot for hydrogen production
+
+#parameter description
+index = [
+    i.describe(distribution=False)
+    for i in model.parameters
+]
+
+#hydrogen production
+metric_index = hydrogen_production.index
+
+lb = lower[metric_index].to_numpy(copy=True)
+ub = upper[metric_index].to_numpy(copy=True)
+
+bst.plots.plot_single_point_sensitivity(
+    baseline[metric_index],
+    lb,
+    ub,
+    name='Hydrogen production [kg/hr]',
+    index=index
+)
+
+plt.show()
+
+# Plot 2: CO production
+metric_index = CO_production.index
+
+lb = lower[metric_index].to_numpy(copy=True)
+ub = upper[metric_index].to_numpy(copy=True)
+
+bst.plots.plot_single_point_sensitivity(
+    baseline[metric_index],
+    lb,
+    ub,
+    name='CO production [kg/hr]',
+    index=index
+)
+
+plt.show()
+
+
+# Plot 3: H2/CO molar ratio
+metric_index = H2_CO_ratio.index
+
+lb = lower[metric_index].to_numpy(copy=True)
+ub = upper[metric_index].to_numpy(copy=True)
+
+bst.plots.plot_single_point_sensitivity(
+    baseline[metric_index],
+    lb,
+    ub,
+    name='H2/CO ratio [mol/mol]',
+    index=index
+)
+
+plt.show()
+
+
+
+
+#19.5 Scenario analysis
+
+# Disable sampling of the two reaction conversions
+set_glucan_conversion.active = False
+set_shift_conversion.active = False
+
+# Conservative scenario
+set_glucan_conversion(70)
+set_shift_conversion(10)
+
+model.evaluate()  # Reevaluate at the conservative scenario sub-space
+conservative_scenario_subspace = model.table.copy()
+
+# Prospective (improved) scenario
+set_glucan_conversion(90)
+set_shift_conversion(30)
+
+model.evaluate()  # Reevaluate at the prospective scenario sub-space
+prospective_scenario_subspace = model.table.copy()
+
+
+# Compare three scenarios using Monte Carlo results
+
+scenarios = [
+    'full problem space',
+    'conservative scenario sub-space',
+    'prospective scenario sub-space',
+]
+
+data = [
+    full_problem_space,
+    conservative_scenario_subspace,
+    prospective_scenario_subspace,
+]
+
+
+# Plot 1: Hydrogen production
+dct = bst.plots.plot_montecarlo(
+    data=np.array([i[hydrogen_production.index] for i in data]),
+    xmarks=[i.replace(' ', '\n') for i in scenarios]
+)
+
+plt.ylabel('Hydrogen production [kg/hr]')
+plt.show()
+
+
+# Plot 2: CO production
+dct = bst.plots.plot_montecarlo(
+    data=np.array([i[CO_production.index] for i in data]),
+    xmarks=[i.replace(' ', '\n') for i in scenarios]
+)
+
+plt.ylabel('CO production [kg/hr]')
+plt.show()
+
+
+# Plot 3: H2/CO ratio
+dct = bst.plots.plot_montecarlo(
+    data=np.array([i[H2_CO_ratio.index] for i in data]),
+    xmarks=[i.replace(' ', '\n') for i in scenarios]
+)
+
+plt.ylabel('H2/CO ratio [mol/mol]')
+plt.show()
+
+
+# Compare prospective and conservative scenarios
+
+improvement = (
+    prospective_scenario_subspace
+    - conservative_scenario_subspace
+)
+
+fig, ax, axes = bst.plots.plot_kde(
+    y=improvement[hydrogen_production.index],
+    x=improvement[CO_production.index],
+    ylabel=r'$\Delta$ Hydrogen production [kg/hr]',
+    xlabel=r'$\Delta$ CO production [kg/hr]',
+    aspect_ratio=1.1,
+)
+
+plt.show()
+
