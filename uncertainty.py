@@ -9,6 +9,8 @@ Created on Tue Nov  3 19:09:54 2026
 
 import biosteam as bst
 import numpy as np
+import thermosteam as tmo
+import matplotlib.pyplot as plt
 
 from systems import corn_stover_sys, BT, water_feed
 
@@ -16,6 +18,7 @@ from systems import corn_stover_sys, BT, water_feed
 model = bst.Model(corn_stover_sys)
 
 # Indicator 1: Hydrogen production
+#Measures H₂ output in kg/hr
 @model.indicator(
     name='Hydrogen production',
     units='kg/hr'
@@ -23,8 +26,8 @@ model = bst.Model(corn_stover_sys)
 def hydrogen_production():
     return BT.outs[0].imass['H2']
 
-
 # Indicator 2: Carbon monoxide production
+#Measures CO output in kg/hr
 @model.indicator(
     name='CO production',
     units='kg/hr'
@@ -33,6 +36,7 @@ def CO_production():
     return BT.outs[0].imass['CO']
 
 # Indicator 3: H2/CO molar ratio
+#Evaluates syngas composition
 @model.indicator(
     name='H2/CO ratio',
     units='mol/mol'
@@ -45,8 +49,8 @@ def H2_CO_ratio():
 
     return H2 / CO if CO > 0 else np.nan
 
-
 # Indicator 4: Gasifier purchase cost
+#Evaluates equipment purchase cost
 @model.indicator(
     name='Gasifier purchase cost',
     units='USD'
@@ -55,6 +59,7 @@ def gasifier_cost():
     return sum(BT.purchase_costs.values())
 
 # Indicator 5: Actual water-gas shift conversion
+#Tracks the feasible water-gas shift conversion
 @model.indicator(
     name='Actual shift conversion',
     units='%'
@@ -109,6 +114,12 @@ print(model.get_distribution_summary())
 print("\nBASELINE PARAMETERS")
 print(model.get_baseline_scenario())
 
+#tutorial also evaluates the baseline scenario through the Model itself
+baseline_scenario = model.get_baseline_scenario()
+
+print("\nBASELINE INDICATOR RESULTS")
+print(model(baseline_scenario))
+
 
 #19.2.4 Monte Carlo uncertainty analysis
 N_samples = 200
@@ -127,5 +138,26 @@ results = model.table
 print(results)
 
 results.to_csv('uncertainty_results.csv')
-# Test baseline
 
+
+full_problem_space = model.table.copy()
+print(full_problem_space)
+
+format_units = tmo.units_of_measure.format_units
+
+ylabel = f"Hydrogen production [{format_units('kg/hr')}]"
+xlabel = f"CO production [{format_units('kg/hr')}]"
+
+
+def plot_uncertainty(table):  # This function will be useful later
+    fig, ax, axes = bst.plots.plot_kde(
+        y=table[hydrogen_production.index],
+        x=table[CO_production.index],
+        ylabel=ylabel,
+        xlabel=xlabel,
+        aspect_ratio=1.1,
+    )
+
+
+plot_uncertainty(full_problem_space)
+plt.show()
